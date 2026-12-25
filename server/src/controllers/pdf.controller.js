@@ -1,5 +1,6 @@
 
 import { extractPDFText } from "../services/pdf.service.js";
+import { createChunks } from "../services/chunk.service.js";
 
 export const uploadPDF = async (req, res, next) => {
     try {
@@ -15,13 +16,15 @@ export const uploadPDF = async (req, res, next) => {
         if (!pdfData.text.trim()) {
             return res.status(422).json({
                 success: false,
-                message: "No readable text found in this PDF. It may be scanned.",
+                message: "No readable text found in this PDF.",
             });
         }
 
+        const chunks = createChunks(pdfData.pages);
+
         return res.status(200).json({
             success: true,
-            message: "PDF uploaded and processed successfully",
+            message: "PDF processed and chunked successfully",
 
             file: {
                 originalName: req.file.originalname,
@@ -29,7 +32,8 @@ export const uploadPDF = async (req, res, next) => {
                 totalPages: pdfData.totalPages,
             },
 
-            extractedText: pdfData.text,
+            totalChunks: chunks.length,
+            chunks,
         });
     } catch (error) {
         next(error);
